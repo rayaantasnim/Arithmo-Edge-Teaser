@@ -116,18 +116,34 @@ function initPortalTabs() {
 
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activatePortal(btn.getAttribute('data-portal-tab'));
+      const id = btn.getAttribute('data-portal-tab');
+      activatePortal(id);
+      if (id && window.location.hash !== `#${id}`) {
+        window.history.replaceState?.(null, '', `#${id}`);
+      }
     });
   });
 
-  // Support deep link via #portal-06 or ?portal=portal-06
-  const params = new URLSearchParams(window.location.search);
-  const queryPortal = params.get('portal');
-  const hashPortal = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
-  const initial = queryPortal || hashPortal;
-  if (initial && TAB_ACCENTS[initial]) {
-    activatePortal(initial);
+  function syncFromLocation(shouldScroll = false) {
+    const params = new URLSearchParams(window.location.search);
+    const queryPortal = params.get('portal');
+    const hashPortal = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+    const target = queryPortal || hashPortal;
+    if (target && TAB_ACCENTS[target]) {
+      activatePortal(target);
+      if (shouldScroll) {
+        const panelEl = document.getElementById(target);
+        if (panelEl) {
+          window.requestAnimationFrame(() => {
+            panelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      }
+    }
   }
+
+  syncFromLocation(true);
+  window.addEventListener('hashchange', () => syncFromLocation(true));
 }
 
 function initPortal00() {
@@ -166,13 +182,20 @@ function initPortal00() {
   });
 
   const issueForm = document.getElementById('core-issue-form');
+  const issueInput = issueForm?.querySelector('input');
   const issueStatus = document.getElementById('core-issue-status');
   issueForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (issueStatus) {
-      issueStatus.textContent = 'Ticket #AE-1042 logged to Core engineering queue.';
-      issueStatus.classList.remove('hidden');
+    const summary = (issueInput ? issueInput.value : '').trim();
+    if (!issueStatus) return;
+    if (!summary) {
+      issueStatus.textContent = 'Please describe the issue or glitch before submitting.';
+      issueStatus.className = 'mt-3 font-mono text-xs text-[#F59E0B]';
+      return;
     }
+    if (issueInput) issueInput.value = '';
+    issueStatus.textContent = 'Ticket #AE-1042 logged to Core engineering queue.';
+    issueStatus.className = 'mt-3 font-mono text-xs text-[#00F0FF]';
   });
 }
 
@@ -254,7 +277,15 @@ function initPortal06() {
   // Shuffled problem switching
   let arenaHandle = '@euler_2026';
   let arenaProblemIdx = 0;
-  let arenaAttempts = 1;
+  const arenaProgress = new Map();
+
+  function getProgress(handle, slot) {
+    const key = `${handle}:${slot}`;
+    if (!arenaProgress.has(key)) {
+      arenaProgress.set(key, { attempts: 0, solved: false });
+    }
+    return arenaProgress.get(key);
+  }
 
   const handleBtns = document.querySelectorAll('[data-shuffle-handle]');
   const probBtns = document.querySelectorAll('[data-arena-prob]');
@@ -264,14 +295,32 @@ function initPortal06() {
   const answerInput = document.getElementById('arena-answer-input');
   const submitMsgEl = document.getElementById('arena-submit-msg');
   const standingsHandleEl = document.getElementById('arena-standings-handle');
+  const arenaForm = document.getElementById('arena-submit-form');
+  const arenaSubmitBtn = arenaForm?.querySelector('button[type="submit"]');
+
+  function setArenaFeedback(kind, message) {
+    if (!submitMsgEl) return;
+    if (!kind) {
+      submitMsgEl.classList.add('hidden');
+      submitMsgEl.textContent = '';
+      return;
+    }
+    submitMsgEl.textContent = message;
+    submitMsgEl.className =
+      kind === 'success'
+        ? 'rounded-xl border border-cyan-400/40 bg-cyan-400/10 p-3.5 font-mono text-xs text-[#00F0FF]'
+        : 'rounded-xl border border-[#F59E0B]/45 bg-[#F59E0B]/10 p-3.5 font-mono text-xs text-[#F59E0B]';
+  }
 
   function syncArenaProblem() {
     const set = SHUFFLED_PROBLEMS_BY_HANDLE[arenaHandle] || SHUFFLED_PROBLEMS_BY_HANDLE['@euler_2026'];
     const prob = set[arenaProblemIdx] || set[0];
+    const progress = getProgress(arenaHandle, prob.slot);
 
     probBtns.forEach((btn, idx) => {
       const p = set[idx];
       if (!p) return;
+      const pState = getProgress(arenaHandle, p.slot);
       const active = idx === arenaProblemIdx;
       btn.className = `ae-tab-3d w-full text-left rounded-xl border p-3.5 text-xs cursor-pointer transition-all ${
         active
@@ -280,13 +329,36 @@ function initPortal06() {
       }`;
       const titleSpan = btn.querySelector('[data-prob-slot]');
       const domainDiv = btn.querySelector('[data-prob-domain]');
-      if (titleSpan) titleSpan.textContent = `${p.slot} · ${p.pts} pts`;
+      if (titleSpan) titleSpan.textContent = `${p.slot} · ${p.pts} pts${pState.solved ? ' ✓' : ''}`;
       if (domainDiv) domainDiv.textContent = p.domain;
     });
 
     if (probSlotLabel) probSlotLabel.textContent = `${prob.slot} · ${prob.domain}`;
-    if (probMetaLabel) probMetaLabel.textContent = `Code: ${prob.hiddenCode} · Attempts: ${arenaAttempts}/3`;
-    if (answerInput) answerInput.placeholder = `Integer answer (e.g. ${prob.expected})`;
+    if (probMetaLabel) {
+      probMetaLabel.textContent = `Code: ${prob.hiddenCode} · Attempts: ${progress.attempts}/3${progress.solved ? ' · Accepted' : ''}`;
+    }
+    const locked = progress.solved || progress.attempts >= 3;
+    if (answerInput) {
+      answerInput.value = '';
+      answerInput.disabled = locked;
+      answerInput.placeholder = progress.solved
+        ? `Accepted (${prob.expected})`
+        : progress.attempts >= 3
+        ? 'Max attempts (3/3) reached'
+        : `Integer answer (e.g. ${prob.expected})`;
+    }
+    if (arenaSubmitBtn) {
+      arenaSubmitBtn.disabled = locked;
+      arenaSubmitBtn.classList.toggle('opacity-50', locked);
+      arenaSubmitBtn.classList.toggle('cursor-not-allowed', locked);
+    }
+    if (progress.solved) {
+      setArenaFeedback('success', `Accepted (+${prob.pts} pts) for ${arenaHandle}.`);
+    } else if (progress.attempts >= 3) {
+      setArenaFeedback('error', `Submission limit (3/3) reached for ${prob.slot} under ${arenaHandle}.`);
+    } else {
+      setArenaFeedback(null, '');
+    }
     if (standingsHandleEl) standingsHandleEl.textContent = arenaHandle;
     if (katexBox) renderMathInto(katexBox, prob.latex, true);
   }
@@ -295,7 +367,6 @@ function initPortal06() {
     btn.addEventListener('click', () => {
       arenaHandle = btn.getAttribute('data-shuffle-handle');
       arenaProblemIdx = 0;
-      submitMsgEl?.classList.add('hidden');
       handleBtns.forEach((b) => {
         const active = b.getAttribute('data-shuffle-handle') === arenaHandle;
         b.className = `ae-tab-3d min-h-[34px] rounded-lg px-2.5 py-1 cursor-pointer ${
@@ -309,31 +380,30 @@ function initPortal06() {
   probBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       arenaProblemIdx = Number(btn.getAttribute('data-arena-prob'));
-      submitMsgEl?.classList.add('hidden');
       syncArenaProblem();
     });
   });
 
-  const arenaForm = document.getElementById('arena-submit-form');
   arenaForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const val = (answerInput ? answerInput.value : '').trim();
     if (!val) return;
     const set = SHUFFLED_PROBLEMS_BY_HANDLE[arenaHandle] || SHUFFLED_PROBLEMS_BY_HANDLE['@euler_2026'];
     const prob = set[arenaProblemIdx] || set[0];
+    const progress = getProgress(arenaHandle, prob.slot);
+    if (progress.solved || progress.attempts >= 3) return;
+
+    progress.attempts = Math.min(3, progress.attempts + 1);
     if (val === prob.expected) {
-      if (submitMsgEl) {
-        submitMsgEl.textContent = `Accepted (+${prob.pts} pts) for ${arenaHandle}.`;
-        submitMsgEl.classList.remove('hidden');
-      }
+      progress.solved = true;
+      syncArenaProblem();
+      setArenaFeedback('success', `Accepted (+${prob.pts} pts) for ${arenaHandle}.`);
     } else {
-      arenaAttempts = Math.min(3, arenaAttempts + 1);
-      if (probMetaLabel) {
-        probMetaLabel.textContent = `Code: ${prob.hiddenCode} · Attempts: ${arenaAttempts}/3`;
-      }
-      if (submitMsgEl) {
-        submitMsgEl.textContent = `Wrong Answer on ${prob.slot}. Unsolved attempt penalty applied.`;
-        submitMsgEl.classList.remove('hidden');
+      syncArenaProblem();
+      if (progress.attempts >= 3) {
+        setArenaFeedback('error', `Wrong Answer on ${prob.slot}. Max attempts (3/3) reached.`);
+      } else {
+        setArenaFeedback('error', `Wrong Answer on ${prob.slot}. Unsolved attempt penalty applied.`);
       }
     }
   });
@@ -357,7 +427,7 @@ function initPortal06() {
     }
     graceBtn.textContent = 'Pause Grace';
     graceTimerId = window.setInterval(() => {
-      graceSeconds = graceSeconds <= 1 ? 120 : graceSeconds - 1;
+      graceSeconds = graceSeconds <= 0 ? 120 : graceSeconds - 1;
       if (graceReadout) {
         const mins = String(Math.floor(graceSeconds / 60)).padStart(2, '0');
         const secs = String(graceSeconds % 60).padStart(2, '0');

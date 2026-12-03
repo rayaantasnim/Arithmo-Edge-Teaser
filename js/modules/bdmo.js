@@ -206,7 +206,7 @@ export function initBdmoPage() {
     }
     graceBtn.textContent = 'Pause 2-Minute Grace Countdown';
     graceTimerId = window.setInterval(() => {
-      graceSeconds = graceSeconds <= 1 ? 120 : graceSeconds - 1;
+      graceSeconds = graceSeconds <= 0 ? 120 : graceSeconds - 1;
       if (graceReadout) {
         const m = String(Math.floor(graceSeconds / 60)).padStart(2, '0');
         const s = String(graceSeconds % 60).padStart(2, '0');

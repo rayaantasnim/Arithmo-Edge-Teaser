@@ -16,8 +16,12 @@ import { initGovernancePage } from './modules/governance.js';
 
 function getCurrentPageFile() {
   const path = window.location.pathname || '/';
-  const last = path.split('/').filter(Boolean).pop() || 'index.html';
-  return last.endsWith('.html') ? last.toLowerCase() : 'index.html';
+  const last = (path.split('/').filter(Boolean).pop() || 'index.html').toLowerCase();
+  if (last === 'portals' || last === 'portals.html') return 'portals.html';
+  if (last === 'bdmo' || last === 'bdmo.html') return 'bdmo.html';
+  if (last === 'roadmap' || last === 'roadmap.html') return 'roadmap.html';
+  if (last === 'governance' || last === 'governance.html') return 'governance.html';
+  return 'index.html';
 }
 
 function initNavbar() {
@@ -74,8 +78,16 @@ function initNavbar() {
     };
 
     toggleBtn.addEventListener('click', () => setOpen(!mobileOpen));
-    drawer.querySelectorAll('a').forEach((a) => {
-      a.addEventListener('click', () => setOpen(false));
+    drawer.querySelectorAll('a, button').forEach((item) => {
+      item.addEventListener('click', () => setOpen(false));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileOpen) setOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (mobileOpen && !header.contains(e.target)) {
+        setOpen(false);
+      }
     });
   }
 }

@@ -348,21 +348,40 @@
       <main id="main-content" class="flex-1 pt-16">
         <div class="ae-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 space-y-14 sm:space-y-20">
           <!-- Breadcrumb Navigation -->
-          <nav aria-label="Breadcrumb" class="-mb-8 border-b border-white/10 pb-3">
-            <ol class="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-400">
+          <nav aria-label="Breadcrumb" class="mb-6 sm:mb-8">
+            <ol class="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-[#070B16]/80 p-1.5 font-mono text-xs shadow-[0_14px_34px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md">
               <li class="inline-flex items-center">
-                <a href="index.html" class="transition-colors hover:text-[#00F0FF]">Home</a>
+                <a
+                  href="index.html"
+                  class="group inline-flex items-center gap-2 rounded-xl border border-transparent bg-white/[0.03] px-3 py-1.5 font-medium text-slate-300 transition-all duration-200 hover:border-cyan-400/35 hover:bg-cyan-400/10 hover:text-[#00F0FF] hover:shadow-[0_0_20px_-6px_rgba(0,240,255,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+                >
+                  <svg class="h-3.5 w-3.5 text-slate-400 transition-colors group-hover:text-[#00F0FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 3l9 7.5M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5" />
+                  </svg>
+                  <span>Home</span>
+                </a>
               </li>
-              <li aria-hidden="true" class="text-slate-600">&gt;</li>
+              <li aria-hidden="true" class="flex items-center px-0.5 text-slate-600">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
+                </svg>
+              </li>
               <li class="inline-flex items-center">
-                <a href="governance.html" aria-current="page" class="font-semibold text-[#00F0FF]">Governance, Integrity &amp; Founders</a>
+                <a
+                  href="governance.html"
+                  aria-current="page"
+                  class="inline-flex items-center gap-2 rounded-xl border border-cyan-400/35 bg-gradient-to-r from-cyan-400/15 via-cyan-400/10 to-[#8B5CF6]/15 px-3.5 py-1.5 font-semibold text-[#00F0FF] shadow-[0_0_24px_-8px_rgba(0,240,255,0.55),inset_0_1px_0_rgba(255,255,255,0.14)] transition-all duration-200 hover:border-cyan-400/55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]" aria-hidden="true"></span>
+                  <span>Governance, Integrity &amp; Founders</span>
+                </a>
               </li>
             </ol>
           </nav>
 
           <!-- Page Header with 3D Ambient Geometry Canvas -->
           <section class="relative overflow-hidden rounded-3xl border border-white/10 bg-[#03050C]/35 p-6 sm:p-8 lg:p-10">
-            <canvas id="hero-3d-canvas" data-hero-3d="subpage" aria-hidden="true"></canvas>
+            <canvas id="hero-3d-canvas" data-hero-3d="subpage" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full z-0"></canvas>
             <div class="ae-spotlight-orb-cyan -top-24 -right-24 h-80 w-80 opacity-65" aria-hidden="true"></div>
             <div class="ae-spotlight-orb-violet -bottom-24 -left-24 h-80 w-80 opacity-60" aria-hidden="true"></div>
             <div class="relative z-10 space-y-5">

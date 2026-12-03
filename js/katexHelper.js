@@ -4,7 +4,7 @@
  * with clean readable fallback typography before/without CDN hydration.
  */
 
-const pendingQueue = new Set();
+const pendingQueue = new Map();
 let watcherInstalled = false;
 
 function formatFallbackTex(tex) {
@@ -12,11 +12,16 @@ function formatFallbackTex(tex) {
     .replace(/\\equiv/g, '≡')
     .replace(/\\implies/g, '⇒')
     .replace(/\\therefore/g, '∴')
+    .replace(/\\to/g, '→')
+    .replace(/\\cdot/g, '·')
     .replace(/\\pmod\{([^}]+)\}/g, '(mod $1)')
     .replace(/\\text\{([^}]+)\}/g, '$1')
     .replace(/\\quad/g, '  ')
     .replace(/\\;/g, ' ')
     .replace(/\\mathcal\{P\}/g, 'P')
+    .replace(/\\mathbb\{Z\}\^\{?\+\}?/g, 'Z⁺')
+    .replace(/\\mathbb\{Z\}/g, 'Z')
+    .replace(/\\binom\{([^}]+)\}\{([^}]+)\}/g, 'C($1,$2)')
     .replace(/\\sum_\{([^}]+)\}/g, '∑($1)')
     .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
     .replace(/\\in/g, '∈')
@@ -27,10 +32,10 @@ function formatFallbackTex(tex) {
 
 function flushQueue() {
   if (typeof window === 'undefined' || !window.katex) return;
-  pendingQueue.forEach((entry) => {
-    if (entry.el && entry.el.isConnected) {
+  pendingQueue.forEach((entry, el) => {
+    if (el && el.isConnected) {
       try {
-        window.katex.render(entry.tex, entry.el, {
+        window.katex.render(entry.tex, el, {
           displayMode: entry.displayMode,
           throwOnError: false,
           strict: false,
@@ -45,23 +50,34 @@ function flushQueue() {
 
 function ensureWatcher() {
   if (watcherInstalled || typeof window === 'undefined') return;
+  if (window.katex) {
+    flushQueue();
+    return;
+  }
   watcherInstalled = true;
-  if (window.katex) return;
 
   const checkInterval = window.setInterval(() => {
     if (window.katex) {
       window.clearInterval(checkInterval);
+      watcherInstalled = false;
       flushQueue();
+    } else if (pendingQueue.size === 0) {
+      window.clearInterval(checkInterval);
+      watcherInstalled = false;
     }
   }, 120);
 
-  window.setTimeout(() => window.clearInterval(checkInterval), 10000);
+  window.setTimeout(() => {
+    window.clearInterval(checkInterval);
+    watcherInstalled = false;
+  }, 10000);
 }
 
 export function renderMathInto(el, tex, displayMode = false) {
   if (!el) return;
   if (typeof window !== 'undefined' && window.katex) {
     try {
+      pendingQueue.delete(el);
       window.katex.render(tex, el, {
         displayMode,
         throwOnError: false,
@@ -73,7 +89,7 @@ export function renderMathInto(el, tex, displayMode = false) {
     }
   }
   el.textContent = formatFallbackTex(tex);
-  pendingQueue.add({ el, tex, displayMode });
+  pendingQueue.set(el, { tex, displayMode });
   ensureWatcher();
 }
 

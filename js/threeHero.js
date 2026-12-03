@@ -65,6 +65,13 @@ export function initThreeHero(canvasId = 'hero-3d-canvas') {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return () => {};
 
+  canvas.style.position = 'absolute';
+  canvas.style.inset = '0';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.pointerEvents = 'none';
+  if (!canvas.style.zIndex) canvas.style.zIndex = '0';
+
   const variant = canvas.getAttribute('data-hero-3d') || 'home';
   const isSubpage = variant === 'subpage';
   const isCoarsePointer =
@@ -286,11 +293,17 @@ export function initThreeHero(canvasId = 'hero-3d-canvas') {
   const smoothed = { nx: 0, ny: 0 };
   const clock = new THREE.Clock();
 
+  let lastWidth = 0;
+  let lastHeight = 0;
+
   function updateLayoutSize() {
     const parent = canvas.parentElement || document.body;
     const rect = parent.getBoundingClientRect();
-    const width = Math.max(rect.width || window.innerWidth, 1);
-    const height = Math.max(rect.height || 420, 1);
+    const width = Math.max(Math.round(rect.width || window.innerWidth), 1);
+    const height = Math.max(Math.round(rect.height || 420), 1);
+    if (width === lastWidth && height === lastHeight) return;
+    lastWidth = width;
+    lastHeight = height;
 
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
